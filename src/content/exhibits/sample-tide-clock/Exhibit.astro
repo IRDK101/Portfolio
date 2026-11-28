@@ -1,0 +1,71 @@
+---
+// A custom display for this room. It replaces the framed hero image.
+// It receives the exhibit entry as a prop.
+const { exhibit } = Astro.props;
+const label = `${exhibit.data.title}: the water level shows the hour.`;
+---
+<figure class="tide" aria-labelledby="tide-cap">
+  <div class="tide__frame">
+    <svg viewBox="0 0 800 420" role="img" aria-label={label}>
+      <defs>
+        <clipPath id="tide-basin"><rect x="0" y="0" width="800" height="420" /></clipPath>
+      </defs>
+      <rect width="800" height="420" class="tide__sky" />
+      <g clip-path="url(#tide-basin)">
+        <path data-wave class="tide__water" d="" />
+      </g>
+      <g class="tide__marks">
+        <line x1="40" x2="680" y1="80" y2="80" /><text x="696" y="84">XII</text>
+        <line x1="40" x2="680" y1="210" y2="210" /><text x="696" y="214">III · IX</text>
+        <line x1="40" x2="680" y1="340" y2="340" /><text x="696" y="344">VI</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption id="tide-cap" class="tide__cap">
+    <span class="label">Live</span> <span data-tide-time>The tide is turning.</span>
+  </figcaption>
+</figure>
+
+<script>
+  function setup() {
+    const waveEl = document.querySelector<SVGPathElement>('[data-wave]');
+    const labelEl = document.querySelector<HTMLElement>('[data-tide-time]');
+    if (!waveEl || !labelEl) return;
+    const wave = waveEl, label = labelEl;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    function draw(t: number) {
+      const now = new Date();
+      const h = (now.getHours() % 12) + now.getMinutes() / 60;
+      // level: 80 at XII (high), 340 at VI (low)
+      const level = 210 - 130 * Math.cos((h / 12) * 2 * Math.PI);
+      const phase = still ? 0 : t / 1400;
+      const amp = 6 + (now.getMinutes() / 60) * 8;
+      let d = `M0 ${level}`;
+      for (let x = 0; x <= 800; x += 10) d += ` L${x} ${(level + Math.sin(x / 60 + phase) * amp).toFixed(1)}`;
+      wave.setAttribute('d', d + ' L800 420 L0 420 Z');
+      label.textContent = `It is ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. The water stands ${level < 210 ? 'high' : 'low'} and ${Math.sin((h / 12) * 2 * Math.PI) > 0 ? 'falling' : 'rising'}.`;
+      if (!still) raf = requestAnimationFrame(draw);
+    }
+    cancelAnimationFrame(raf);
+    draw(0);
+    document.addEventListener('astro:before-swap', () => cancelAnimationFrame(raf), { once: true });
+  }
+  document.addEventListener('astro:page-load', setup);
+</script>
+
+<style>
+  .tide { display: grid; gap: var(--space-s); }
+  .tide__frame {
+    background: var(--mat);
+    border: 1px solid var(--frame);
+    padding: var(--mat-pad);
+    box-shadow: var(--shadow-frame);
+  }
+  .tide svg { width: 100%; height: auto; display: block; }
+  .tide__sky { fill: color-mix(in oklab, var(--wall) 70%, var(--mat)); }
+  .tide__water { fill: color-mix(in oklab, var(--accent) 78%, var(--wall)); }
+  .tide__marks line { stroke: var(--ink-muted); stroke-width: 0.75; stroke-dasharray: 2 6; }
+  .tide__marks text { fill: var(--ink-muted); font: 600 11px var(--font-body); letter-spacing: 0.14em; }
+  .tide__cap { font-size: var(--step--1); color: var(--ink-soft); display: flex; gap: var(--space-xs); align-items: baseline; }
+</style>

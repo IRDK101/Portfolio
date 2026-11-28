@@ -1,0 +1,31 @@
+{
+  "name": "the-gallery",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "capture": "node scripts/capture.mjs",
+    "placeholder": "node scripts/placeholder.mjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "astro": "^7.4.13",
+    "satori": "^0.63.2",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

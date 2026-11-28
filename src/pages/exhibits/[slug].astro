@@ -1,0 +1,219 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Frame from '../../components/Frame.astro';
+import Placard from '../../components/Placard.astro';
+import Plates from '../../components/Plates.astro';
+import CopyLink from '../../components/CopyLink.astro';
+import ArtifactEmbed from '../../components/ArtifactEmbed.astro';
+import { getExhibits, customDisplay, type Exhibit } from '../../lib/exhibits';
+import { href, absolute } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const exhibits = await getExhibits();
+  return exhibits.map((exhibit, i) => ({
+    params: { slug: exhibit.id },
+    props: { exhibit, prev: exhibits[i - 1], next: exhibits[i + 1], number: i + 1, total: exhibits.length },
+  }));
+}
+
+interface Props { exhibit: Exhibit; prev?: Exhibit; next?: Exhibit; number: number; total: number }
+const { exhibit, prev, next, number, total } = Astro.props;
+const d = exhibit.data;
+const { Content } = await render(exhibit);
+const Custom = customDisplay(exhibit.id);
+const hasBody = (exhibit.body ?? '').trim().length > 0;
+const shareUrl = absolute(`/exhibits/${exhibit.id}`, Astro.site);
+const roman = (n: number) => {
+  const map: [number, string][] = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let out = ''; for (const [v, s] of map) while (n >= v) { out += s; n -= v; } return out;
+};
+const heroSizes = d.layout === 'standard' ? '(min-width: 64rem) 58vw, 100vw' : '100vw';
+---
+
+<Base title={d.title} description={d.tagline} ogImage={`/og/${exhibit.id}.png`} ogType="article" noindex={d.draft}>
+  <article
+    class:list={['room', `room--${d.layout}`, d.accent && 'accented']}
+    style={d.accent ? `--accent:${d.accent}` : undefined}
+  >
+    <div class="wrap">
+      <p class="room__number label enter">Room {roman(number)} <span aria-hidden="true">·</span> <span>{number} of {total}</span></p>
+    </div>
+
+    <div class:list={['room__display', d.layout !== 'immersive' && 'wrap']}>
+      <div class="room__hero enter" style="--i:1">
+        {Custom ? (
+          <Custom exhibit={exhibit} />
+        ) : (
+          <Frame src={d.hero} alt={d.heroAlt} loading="eager" sizes={heroSizes} widths={[640, 960, 1280, 1600, 2000]} name={`hero-${exhibit.id}`} />
+        )}
+      </div>
+      <div class="room__placard enter" style="--i:2">
+        <Placard exhibit={exhibit}>
+          <div class="room__actions">
+            {d.embed && d.artifactUrl && <ArtifactEmbed url={d.artifactUrl} title={d.title} />}
+            <CopyLink url={shareUrl} />
+          </div>
+        </Placard>
+      </div>
+    </div>
+
+    <div class="wrap">
+      {hasBody && (
+        <div class="wall-text enter" style="--i:3">
+          <Content />
+        </div>
+      )}
+
+      <Plates plates={d.gallery} />
+
+      {d.tags.length > 0 && (
+        <p class="room__tags">
+          <span class="label">Filed under</span>
+          {d.tags.map((t) => <a href={`${href('/')}?tag=${encodeURIComponent(t.toLowerCase())}`}>{t}</a>)}
+        </p>
+      )}
+
+      <nav class="rooms" aria-label="Walk the gallery">
+        {prev ? (
+          <a class="rooms__link rooms__link--prev" href={href(`/exhibits/${prev.id}`)} rel="prev">
+            <span class="label">← Previous Room</span>
+            <span class="rooms__title">{prev.data.title}</span>
+          </a>
+        ) : (
+          <a class="rooms__link rooms__link--prev" href={href('/')}>
+            <span class="label">← Back to the Lobby</span>
+            <span class="rooms__title">The Collection</span>
+          </a>
+        )}
+        {next ? (
+          <a class="rooms__link rooms__link--next" href={href(`/exhibits/${next.id}`)} rel="next">
+            <span class="label">Next Room →</span>
+            <span class="rooms__title">{next.data.title}</span>
+          </a>
+        ) : (
+          <a class="rooms__link rooms__link--next" href={href('/')}>
+            <span class="label">Exit through the Lobby →</span>
+            <span class="rooms__title">The Collection</span>
+          </a>
+        )}
+      </nav>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .room { padding-top: var(--space-xl); }
+  .room__number { margin-bottom: var(--space-l); }
+  .room__number span:last-child { color: var(--ink-muted); }
+
+  /* ---- standard: picture on the left, label on the wall beside it ---- */
+  .room__display { display: grid; gap: var(--space-xl); align-items: start; }
+  @media (min-width: 64rem) {
+    .room--standard .room__display { grid-template-columns: minmax(0, 7fr) minmax(18rem, 4fr); gap: var(--space-2xl); }
+    .room--standard .room__placard { position: sticky; top: var(--space-l); padding-top: var(--space-l); }
+  }
+
+  /* ---- wide: the picture spans the wall, the label hangs under it ---- */
+  @media (min-width: 52rem) {
+    .room--wide .room__placard :global(.placard) { max-width: 40rem; }
+  }
+
+  /* ---- immersive: the picture fills the room ---- */
+  .room--immersive .room__display { gap: var(--space-xl); }
+  .room--immersive .room__hero {
+    background: var(--wall-deep);
+    padding: clamp(1rem, 0.4rem + 5vw, 6rem) var(--gutter);
+    border-block: 1px solid var(--hairline);
+  }
+  .room--immersive .room__hero > :global(*) { max-width: 110rem; margin-inline: auto; }
+  .room--immersive .room__placard { width: 100%; max-width: var(--page-max); margin-inline: auto; padding-inline: var(--gutter); }
+
+  .room__actions { display: grid; gap: var(--space-s); margin-top: var(--space-l); justify-items: start; }
+
+  /* ---- wall text ---- */
+  .wall-text {
+    max-width: var(--measure);
+    margin-top: var(--space-3xl);
+    counter-reset: section;
+    color: var(--ink);
+  }
+  @media (min-width: 64rem) {
+    .room--standard .wall-text { margin-left: calc((100% - var(--measure)) * 0); }
+  }
+  .wall-text :global(h2) {
+    counter-increment: section;
+    font-size: var(--step-2);
+    margin: var(--space-2xl) 0 var(--space-s);
+    display: grid;
+    gap: var(--space-2xs);
+  }
+  .wall-text :global(h2:first-child) { margin-top: 0; }
+  .wall-text :global(h2)::before {
+    content: counter(section, upper-roman);
+    font-family: var(--font-body);
+    font-size: var(--step--2);
+    font-weight: 560;
+    letter-spacing: var(--label-tracking);
+    color: var(--accent-ink);
+  }
+  .wall-text :global(h3) { font-size: var(--step-1); margin: var(--space-l) 0 var(--space-2xs); }
+  .wall-text :global(p),
+  .wall-text :global(ul),
+  .wall-text :global(ol),
+  .wall-text :global(blockquote),
+  .wall-text :global(pre) { margin-bottom: var(--space-s); }
+  .wall-text :global(ul), .wall-text :global(ol) { padding-left: 1.2em; }
+  .wall-text :global(li) { margin-bottom: 0.35em; }
+  .wall-text :global(li::marker) { color: var(--ink-muted); }
+  .wall-text :global(blockquote) {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-1);
+    line-height: 1.45;
+    padding-left: var(--space-m);
+    border-left: 2px solid var(--accent-ink);
+    color: var(--ink-soft);
+  }
+  .wall-text :global(code) {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--wall-deep);
+    padding: 0.1em 0.35em;
+  }
+  .wall-text :global(pre) {
+    background: var(--wall-deep);
+    border: 1px solid var(--hairline);
+    padding: var(--space-s);
+    overflow-x: auto;
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+  .wall-text :global(pre code) { background: none; padding: 0; }
+  .wall-text :global(hr) { border: 0; border-top: 1px solid var(--hairline); margin: var(--space-xl) 0; }
+
+  .room__tags { margin-top: var(--space-2xl); display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-s); align-items: baseline; font-size: var(--step--1); }
+  .room__tags a { padding-block: 0.5rem; }
+
+  /* ---- walking the gallery ---- */
+  .rooms {
+    margin-top: var(--space-2xl);
+    display: grid;
+    border-top: 1px solid var(--ink);
+  }
+  @media (min-width: 40rem) { .rooms { grid-template-columns: 1fr 1fr; } }
+  .rooms__link {
+    display: grid;
+    gap: var(--space-2xs);
+    padding: var(--space-l) 0;
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+  @media (min-width: 40rem) {
+    .rooms__link { border-bottom: 0; }
+    .rooms__link--next { text-align: right; border-left: 1px solid var(--hairline); padding-left: var(--space-l); }
+    .rooms__link--prev { padding-right: var(--space-l); }
+  }
+  .rooms__title { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.15; transition: color var(--dur-quick); }
+  .rooms__link:hover .rooms__title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: var(--accent-ink); }
+</style>

@@ -1,0 +1,115 @@
+---
+import type { Exhibit } from '../lib/exhibits';
+import { formatDate, STATUS_LABEL, SOURCE_LABEL } from '../lib/exhibits';
+
+interface Props {
+  exhibit: Exhibit;
+  /** Show the title on the placard (off when the page already has an h1 right above). */
+  withTitle?: boolean;
+  headingLevel?: 'h1' | 'h2' | 'p';
+}
+
+const { exhibit, withTitle = true, headingLevel = 'h1' } = Astro.props;
+const d = exhibit.data;
+const Heading = headingLevel;
+const links = [
+  d.liveUrl && { label: 'View Live', url: d.liveUrl },
+  !d.private && d.repo && { label: 'View Source', url: d.repo },
+  d.artifactUrl && { label: 'Open Artifact', url: d.artifactUrl },
+].filter(Boolean) as { label: string; url: string }[];
+---
+
+<aside class="placard" aria-label="Exhibit label">
+  {withTitle && (
+    <Heading class="placard__title" style={`view-transition-name:title-${exhibit.id}`}>{d.title}</Heading>
+  )}
+  <p class="placard__tagline">{d.tagline}</p>
+
+  <dl class="placard__facts">
+    <div><dt class="label">Date</dt><dd>{formatDate(d.date)}</dd></div>
+    <div><dt class="label">Medium</dt><dd>{d.medium.join(', ')}</dd></div>
+    <div><dt class="label">Status</dt><dd>{STATUS_LABEL[d.status]}</dd></div>
+    <div><dt class="label">Source</dt><dd>{SOURCE_LABEL[d.source]}</dd></div>
+  </dl>
+
+  {(d.private || d.draft) && (
+    <p class="placard__badges">
+      {d.private && <span class="badge">Private Collection</span>}
+      {d.draft && <span class="badge badge--draft">Draft, not published</span>}
+    </p>
+  )}
+
+  {links.length > 0 && (
+    <ul role="list" class="placard__links">
+      {links.map((l) => (
+        <li>
+          <a href={l.url} rel="noopener">
+            {l.label}<span aria-hidden="true" class="arrow">↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+  <slot />
+</aside>
+
+<style>
+  .placard {
+    max-width: 26rem;
+    padding-top: var(--space-s);
+    border-top: 1px solid var(--ink);
+    position: relative;
+    font-size: var(--step--1);
+  }
+  /* the accent mark: a short rule riding on the hairline */
+  .placard::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 2.5rem;
+    height: 3px;
+    background: var(--accent-ink);
+  }
+  .placard__title {
+    font-size: var(--step-3);
+    margin-bottom: var(--space-2xs);
+  }
+  .placard__tagline {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-1);
+    line-height: 1.35;
+    color: var(--ink-soft);
+    margin-bottom: var(--space-m);
+  }
+  .placard__facts {
+    display: grid;
+    gap: var(--space-xs);
+    padding-bottom: var(--space-s);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .placard__facts > div {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: var(--space-s);
+    align-items: baseline;
+  }
+  .placard__facts dd { color: var(--ink); line-height: 1.45; }
+  .placard__badges { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-top: var(--space-s); }
+  .placard__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-m);
+    margin-top: var(--space-s);
+  }
+  .placard__links a {
+    display: inline-flex;
+    gap: 0.3em;
+    padding-block: 0.55rem;
+    font-weight: 560;
+    text-decoration-color: var(--hairline-strong);
+  }
+  .placard__links a:hover { text-decoration-color: var(--accent-ink); }
+  .arrow { font-size: 0.85em; color: var(--ink-muted); }
+</style>

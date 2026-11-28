@@ -1,0 +1,141 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  plates: { src: ImageMetadata; caption: string; alt?: string }[];
+}
+const { plates } = Astro.props;
+const full = await Promise.all(plates.map((p) => getImage({ src: p.src, width: Math.min(p.src.width, 2000) })));
+---
+
+{plates.length > 0 && (
+  <section class="plates" aria-labelledby="plates-title" data-plates>
+    <h2 id="plates-title" class="plates__title label">Plates</h2>
+    <ol role="list" class="plates__grid">
+      {plates.map((p, i) => (
+        <li>
+          <figure class="plate">
+            <a class="plate__link" href={full[i].src} data-plate={i} data-full={full[i].src} data-caption={p.caption} data-alt={p.alt ?? p.caption}>
+              <span class="plate__frame">
+                <Image src={p.src} alt={p.alt ?? p.caption} widths={[480, 800, 1200].filter((w) => w <= p.src.width)} sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 45vw, 100vw" loading="lazy" />
+              </span>
+              <span class="visually-hidden">Enlarge plate {i + 1}</span>
+            </a>
+            <figcaption><span class="plate__num label">Plate {i + 1}</span> {p.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ol>
+
+    <dialog class="lightbox" data-lightbox aria-label="Plate viewer">
+      <div class="lightbox__inner">
+        <figure class="lightbox__figure">
+          <img data-lb-img alt="" />
+          <figcaption data-lb-caption></figcaption>
+        </figure>
+        <div class="lightbox__controls">
+          <button type="button" class="btn btn--quiet" data-lb-prev aria-label="Previous plate">←</button>
+          <p class="label" data-lb-count aria-live="polite"></p>
+          <button type="button" class="btn btn--quiet" data-lb-next aria-label="Next plate">→</button>
+          <button type="button" class="btn" data-lb-close>Close</button>
+        </div>
+      </div>
+    </dialog>
+  </section>
+)}
+
+<script>
+  function setup() {
+    const root = document.querySelector<HTMLElement>('[data-plates]');
+    if (!root) return;
+    const dialog = root.querySelector<HTMLDialogElement>('[data-lightbox]')!;
+    const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const cap = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
+    const count = dialog.querySelector<HTMLElement>('[data-lb-count]')!;
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-plate]')];
+    let idx = 0;
+    let opener: HTMLElement | null = null;
+
+    function show(i: number) {
+      idx = (i + links.length) % links.length;
+      const a = links[idx];
+      img.src = a.dataset.full!;
+      img.alt = a.dataset.alt!;
+      cap.textContent = a.dataset.caption!;
+      count.textContent = `Plate ${idx + 1} of ${links.length}`;
+    }
+    links.forEach((a, i) =>
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        opener = a;
+        show(i);
+        dialog.showModal();
+      }),
+    );
+    const single = links.length < 2;
+    dialog.querySelectorAll<HTMLButtonElement>('[data-lb-prev],[data-lb-next]').forEach((b) => (b.hidden = single));
+    dialog.querySelector('[data-lb-prev]')!.addEventListener('click', () => show(idx - 1));
+    dialog.querySelector('[data-lb-next]')!.addEventListener('click', () => show(idx + 1));
+    dialog.querySelector('[data-lb-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+  }
+  document.addEventListener('astro:page-load', setup);
+</script>
+
+<style>
+  .plates { margin-top: var(--space-3xl); }
+  .plates__title { margin-bottom: var(--space-l); padding-bottom: var(--space-xs); border-bottom: 1px solid var(--hairline); }
+  .plates__grid {
+    display: grid;
+    gap: var(--space-xl) var(--space-l);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    align-items: start;
+  }
+  .plate { display: grid; gap: var(--space-s); }
+  .plate__link { display: block; cursor: zoom-in; }
+  .plate__frame {
+    display: block;
+    background: var(--mat);
+    border: 1px solid var(--frame);
+    padding: clamp(0.5rem, 0.3rem + 0.8vw, 0.9rem);
+    box-shadow: var(--shadow-frame);
+    transition: transform 600ms var(--ease-gallery);
+  }
+  .plate__link:hover .plate__frame { transform: translateY(-2px); }
+  .plate figcaption { font-size: var(--step--1); color: var(--ink-soft); line-height: 1.5; }
+  .plate__num { display: block; margin-bottom: 0.15rem; }
+
+  .lightbox {
+    width: min(96vw, 110rem);
+    max-width: none;
+    max-height: 96dvh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+  }
+  .lightbox::backdrop {
+    background: color-mix(in oklab, var(--wall) 94%, transparent);
+    backdrop-filter: none;
+  }
+  .lightbox[open] { animation: gallery-enter 400ms var(--ease-gallery); }
+  .lightbox__inner { display: grid; gap: var(--space-s); justify-items: center; padding: var(--space-s); }
+  .lightbox__figure { display: grid; gap: var(--space-s); justify-items: center; }
+  .lightbox__figure img {
+    max-height: calc(96dvh - 9rem);
+    width: auto;
+    background: var(--mat);
+    border: 1px solid var(--frame);
+    padding: var(--mat-pad);
+    box-shadow: var(--shadow-frame);
+  }
+  .lightbox__figure figcaption { max-width: 60ch; text-align: center; color: var(--ink-soft); font-size: var(--step--1); }
+  .lightbox__controls { display: flex; align-items: center; gap: var(--space-s); flex-wrap: wrap; justify-content: center; }
+  .lightbox__controls .btn[hidden] { display: none; }
+</style>

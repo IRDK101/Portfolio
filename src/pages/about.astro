@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+import { href } from '../lib/paths';
+---
+
+<Base title="About the Curator" description={`A note from ${site.name} on the collection and how it is made with Claude Code.`}>
+  <div class="wrap"><article class="about">
+    <p class="label enter">A note from the curator</p>
+    <h1 class="enter" style="--i:1">About this collection</h1>
+    <div class="about__body enter" style="--i:2">
+      <p class="about__lede">I'm {site.name}. I make small, specific tools and games, mostly for learning things I'm curious about. This gallery is where I hang them.</p>
+      <p>Nearly everything here was built in conversation with Claude Code. I bring the itch: a subject I want to learn, a game I want to play, a chore I want gone. Then we work it out together, from first prompt to deployed page. Each exhibit's wall text includes a section called <em>How It Was Made</em>, which records the process: the decisions, the dead ends, and the prompts that changed the course of the work.</p>
+      <p>Some pieces are finished. Some are still evolving. A few are experiments I'm keeping for the record. The ones marked <span class="badge">Private Collection</span> live in private repositories. You can read about them, but their source isn't on view.</p>
+      <p>The building itself is part of the collection. It's a static Astro site with no tracking, and adding a new room takes a single command.</p>
+      <p class="about__links"><a href={href('/')}>Walk the collection</a> · <a href={href('/index')}>Browse the catalogue</a> · <a href={site.github} rel="me">GitHub</a></p>
+    </div>
+  </article></div>
+</Base>
+
+<style>
+  .about { padding-top: var(--space-2xl); max-width: var(--measure); }
+  .about h1 { font-size: var(--step-4); margin: var(--space-2xs) 0 var(--space-xl); }
+  .about__body { display: grid; gap: var(--space-s); }
+  .about__lede { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.3; color: var(--ink); font-weight: 400; }
+  .about__body p:not(.about__lede) { color: var(--ink-soft); }
+  .about__links { margin-top: var(--space-l); padding-top: var(--space-s); border-top: 1px solid var(--hairline); color: var(--ink-muted); }
+  .about .badge { vertical-align: 0.1em; }
+</style>

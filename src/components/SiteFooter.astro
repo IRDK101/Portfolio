@@ -1,0 +1,32 @@
+---
+import { site } from '../site.config';
+import { href } from '../lib/paths';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <p class="label">{site.name} · {site.title} · Open at all hours · Admission free</p>
+    <ul role="list" class="text-link-row">
+      <li><a href={href('/index')}>Catalogue</a></li>
+      <li><a href={href('/rss.xml')}>New exhibits (RSS)</a></li>
+      <li><a href={site.github} rel="me">GitHub</a></li>
+    </ul>
+    <p class="colophon">© {year} {site.name}. Built with Astro and Claude Code.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: 1px solid var(--hairline); margin-top: var(--space-3xl); }
+  .site-footer__inner {
+    display: grid;
+    gap: var(--space-s);
+    padding-block: var(--space-xl) var(--space-l);
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+  .colophon { color: var(--ink-muted); font-size: var(--step--2); letter-spacing: 0.02em; }
+  @media (min-width: 48rem) {
+    .site-footer__inner { grid-template-columns: 1fr auto; align-items: baseline; }
+    .colophon { grid-column: 1 / -1; }
+  }
+</style>

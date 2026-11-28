@@ -1,0 +1,116 @@
+/* ==========================================================================
+   The Gallery: design tokens
+   Every color, size and timing lives here. Components only read tokens.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Walls and ink (light) */
+  --wall: #f6f3ee;
+  --wall-deep: #efebe4;        /* alcoves, table stripes */
+  --ink: #1f1d1a;
+  --ink-soft: #4a463f;         /* secondary text, 8.6:1 on wall */
+  --ink-muted: #645f56;        /* labels, 5.9:1 on wall */
+  --hairline: #d8d1c5;
+  --hairline-strong: #b9b0a2;
+
+  /* Frames */
+  --mat: #fdfcf9;
+  --frame: #2a2723;
+  --frame-width: 1px;
+  --shadow-frame:
+    0 1px 1px rgb(40 30 20 / 0.06),
+    0 6px 14px -6px rgb(40 30 20 / 0.18),
+    0 22px 40px -24px rgb(40 30 20 / 0.28);
+
+  /* House accent: oxblood. Exhibits override --accent with their own hex. */
+  --accent: #8a3b2e;
+  --accent-ink: var(--accent);   /* accent as used for rules and marks */
+  --focus: #1f4fbf;
+
+  /* Type */
+  --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Instrument Sans Variable', 'Helvetica Neue', Arial, system-ui, sans-serif;
+
+  --step--2: 0.72rem;   /* placard labels */
+  --step--1: 0.86rem;
+  --step-0: 1.0625rem;  /* body */
+  --step-1: 1.25rem;
+  --step-2: clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem);
+  --step-3: clamp(1.9rem, 1.4rem + 2vw, 2.9rem);
+  --step-4: clamp(2.5rem, 1.6rem + 3.8vw, 4.6rem);
+  --step-5: clamp(3rem, 1.6rem + 6vw, 6.8rem);
+
+  --label-tracking: 0.14em;
+  --measure: 65ch;
+
+  /* Space */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2.25rem;
+  --space-xl: 3.5rem;
+  --space-2xl: 5.5rem;
+  --space-3xl: 8rem;
+  --gutter: clamp(1rem, 0.4rem + 3vw, 3.5rem);
+  --page-max: 88rem;
+  --mat-pad: clamp(0.75rem, 0.4rem + 1.6vw, 2rem);
+
+  /* Motion */
+  --ease-gallery: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fade: 900ms;
+  --dur-quick: 220ms;
+}
+
+/* Dark: the gallery after hours */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --wall: #1b1a18;
+  --wall-deep: #232120;
+  --ink: #ede8df;
+  --ink-soft: #c7c0b4;
+  --ink-muted: #a59e92;
+  --hairline: #3a3733;
+  --hairline-strong: #57524b;
+  --mat: #24221f;
+  --frame: #0d0c0b;
+  --shadow-frame:
+    0 1px 1px rgb(0 0 0 / 0.3),
+    0 8px 18px -8px rgb(0 0 0 / 0.55),
+    0 26px 44px -26px rgb(0 0 0 / 0.7);
+  --accent: #d08a72;
+  --accent-ink: color-mix(in oklab, var(--accent) 62%, #fff);
+  --focus: #8fb0ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --wall: #1b1a18;
+    --wall-deep: #232120;
+    --ink: #ede8df;
+    --ink-soft: #c7c0b4;
+    --ink-muted: #a59e92;
+    --hairline: #3a3733;
+    --hairline-strong: #57524b;
+    --mat: #24221f;
+    --frame: #0d0c0b;
+    --shadow-frame:
+      0 1px 1px rgb(0 0 0 / 0.3),
+      0 8px 18px -8px rgb(0 0 0 / 0.55),
+      0 26px 44px -26px rgb(0 0 0 / 0.7);
+    --accent: #d08a72;
+    --accent-ink: color-mix(in oklab, var(--accent) 62%, #fff);
+    --focus: #8fb0ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fade: 0ms;
+    --dur-quick: 0ms;
+  }
+}

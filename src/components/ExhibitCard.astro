@@ -1,0 +1,91 @@
+---
+import Frame from './Frame.astro';
+import type { Exhibit } from '../lib/exhibits';
+import { formatDate, STATUS_LABEL } from '../lib/exhibits';
+import { href } from '../lib/paths';
+
+interface Props {
+  exhibit: Exhibit;
+  size?: 'feature' | 'wall';
+  index?: number;
+  headingLevel?: 'h2' | 'h3';
+}
+const { exhibit, size = 'wall', index = 0, headingLevel = 'h3' } = Astro.props;
+const d = exhibit.data;
+const H = headingLevel;
+const sizes = size === 'feature' ? '(min-width: 64rem) 45vw, 100vw' : '(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw';
+---
+
+<article
+  class:list={['card', `card--${size}`, d.accent && 'accented', d.layout === 'wide' && size === 'wall' && 'card--span']}
+  style={d.accent ? `--accent:${d.accent}` : undefined}
+  data-tags={d.tags.join('|').toLowerCase()}
+  data-status={d.status}
+  data-source={d.source}
+>
+  <a class="card__link" href={href(`/exhibits/${exhibit.id}`)}>
+    <Frame
+      src={d.hero}
+      alt={d.heroAlt}
+      variant={size === 'feature' ? 'hung' : 'slim'}
+      sizes={sizes}
+      widths={[400, 640, 960, 1280]}
+      loading={size === 'feature' && index < 2 ? 'eager' : 'lazy'}
+      name={size === 'wall' ? `hero-${exhibit.id}` : undefined}
+    />
+    <div class="card__label">
+      <H class="card__title" style={size === 'wall' ? `view-transition-name:title-${exhibit.id}` : undefined}>{d.title}</H>
+      <p class="card__tagline">{d.tagline}</p>
+      <p class="card__meta label">
+        <span>{formatDate(d.date, true)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{STATUS_LABEL[d.status]}</span>
+        {d.private && <><span aria-hidden="true">·</span><span>Private Collection</span></>}
+        {d.draft && <><span aria-hidden="true">·</span><span class="draft">Draft</span></>}
+      </p>
+    </div>
+  </a>
+</article>
+
+<style>
+  .card { container-type: inline-size; }
+  .card__link {
+    display: grid;
+    gap: var(--space-m);
+    text-decoration: none;
+    color: inherit;
+  }
+  .card__link :global(.frame) {
+    transition: transform 700ms var(--ease-gallery), box-shadow 700ms var(--ease-gallery);
+  }
+  .card__link:hover :global(.frame) { transform: translateY(-3px); }
+  .card__link:focus-visible { outline-offset: 8px; }
+  .card__label {
+    padding-left: var(--space-s);
+    border-left: 1px solid var(--hairline-strong);
+    position: relative;
+  }
+  .card__label::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: 0;
+    width: 3px;
+    height: 1.2em;
+    background: var(--accent-ink);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform var(--dur-quick) var(--ease-gallery);
+  }
+  .card__link:hover .card__label::before,
+  .card__link:focus-visible .card__label::before { transform: scaleY(1); }
+  .card__title { font-size: var(--step-2); margin-bottom: var(--space-3xs); }
+  .card--feature .card__title { font-size: var(--step-3); }
+  .card__tagline { color: var(--ink-soft); font-size: var(--step--1); margin-bottom: var(--space-2xs); max-width: 48ch; }
+  .card--feature .card__tagline { font-size: var(--step-0); }
+  .card__meta { display: flex; flex-wrap: wrap; gap: 0.5em; }
+  .draft { color: var(--accent-ink); }
+  @media (min-width: 64rem) {
+    .card--span { grid-column: span 2; }
+  }
+</style>

@@ -1,0 +1,233 @@
+---
+import Base from '../layouts/Base.astro';
+import ExhibitCard from '../components/ExhibitCard.astro';
+import { getExhibits, STATUS_LABEL, SOURCE_LABEL } from '../lib/exhibits';
+import { site } from '../site.config';
+
+const exhibits = await getExhibits();
+const featured = exhibits.filter((e) => e.data.featured).slice(0, 3);
+const tags = [...new Set(exhibits.flatMap((e) => e.data.tags))].sort((a, b) => a.localeCompare(b));
+const statuses = Object.keys(STATUS_LABEL).filter((s) => exhibits.some((e) => e.data.status === s));
+const sources = Object.keys(SOURCE_LABEL).filter((s) => exhibits.some((e) => e.data.source === s));
+const years = exhibits.map((e) => Number(e.data.date.slice(0, 4)));
+const span = years.length ? `${Math.min(...years)}${Math.max(...years) !== Math.min(...years) ? `–${Math.max(...years)}` : ''}` : '';
+---
+
+<Base description={site.statement}>
+  <section class="entrance wrap" aria-labelledby="entrance-title">
+    <p class="label enter" style="--i:0">The permanent collection{span && ` · ${span}`}</p>
+    <h1 id="entrance-title" class="entrance__name enter" style="--i:1">{site.name}</h1>
+    <p class="entrance__statement enter" style="--i:2">{site.statement}</p>
+    <p class="entrance__count label enter" style="--i:3">{exhibits.length} {exhibits.length === 1 ? 'work' : 'works'} on view</p>
+  </section>
+
+  {featured.length > 0 && (
+    <section class="featured wrap" aria-labelledby="featured-title">
+      <header class="section-head">
+        <h2 id="featured-title" class="section-head__title">Featured Exhibitions</h2>
+        <hr class="rule" />
+      </header>
+      <ul role="list" class:list={['featured__row', `featured__row--${featured.length}`]}>
+        {featured.map((e, i) => (
+          <li class="enter" style={`--i:${i + 3}`}>
+            <ExhibitCard exhibit={e} size="feature" index={i} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="collection wrap" aria-labelledby="collection-title">
+    <header class="section-head">
+      <h2 id="collection-title" class="section-head__title">The Collection</h2>
+      <hr class="rule" />
+    </header>
+
+    <form class="filters" data-filters hidden aria-label="Filter the collection">
+      <div class="filters__field">
+        <label class="label" for="f-tag">Tag</label>
+        <select id="f-tag" name="tag">
+          <option value="">All tags</option>
+          {tags.map((t) => <option value={t.toLowerCase()}>{t}</option>)}
+        </select>
+      </div>
+      <div class="filters__field">
+        <label class="label" for="f-status">Status</label>
+        <select id="f-status" name="status">
+          <option value="">Any status</option>
+          {statuses.map((s) => <option value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>)}
+        </select>
+      </div>
+      <div class="filters__field">
+        <label class="label" for="f-source">Source</label>
+        <select id="f-source" name="source">
+          <option value="">Any source</option>
+          {sources.map((s) => <option value={s}>{SOURCE_LABEL[s as keyof typeof SOURCE_LABEL]}</option>)}
+        </select>
+      </div>
+      <button type="reset" class="filters__reset">Clear</button>
+      <p class="filters__count label" aria-live="polite" data-count></p>
+    </form>
+
+    <ul role="list" class="wall" data-wall>
+      {exhibits.map((e, i) => (
+        <li data-card-item>
+          <ExhibitCard exhibit={e} index={i} />
+        </li>
+      ))}
+    </ul>
+    <p class="wall__empty" data-empty hidden>No works match these filters. <button type="button" data-clear class="linklike">Clear the filters</button> to see the whole collection.</p>
+  </section>
+</Base>
+
+<script>
+  function setup() {
+    const form = document.querySelector<HTMLFormElement>('[data-filters]');
+    const wall = document.querySelector('[data-wall]');
+    if (!form || !wall) return;
+    form.hidden = false;
+    const items = [...wall.querySelectorAll<HTMLElement>('[data-card-item]')];
+    const count = form.querySelector('[data-count]')!;
+    const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+    const fields = ['tag', 'status', 'source'] as const;
+
+    const params = new URLSearchParams(location.search);
+    for (const f of fields) {
+      const el = form.elements.namedItem(f) as HTMLSelectElement;
+      const v = params.get(f);
+      if (v && [...el.options].some((o) => o.value === v)) el.value = v;
+    }
+
+    function apply() {
+      const v = Object.fromEntries(fields.map((f) => [f, (form!.elements.namedItem(f) as HTMLSelectElement).value]));
+      let shown = 0;
+      for (const li of items) {
+        const card = li.querySelector<HTMLElement>('.card')!;
+        const ok =
+          (!v.tag || card.dataset.tags!.split('|').includes(v.tag)) &&
+          (!v.status || card.dataset.status === v.status) &&
+          (!v.source || card.dataset.source === v.source);
+        li.hidden = !ok;
+        if (ok) shown++;
+      }
+      const filtered = fields.some((f) => v[f]);
+      count.textContent = filtered ? `Showing ${shown} of ${items.length}` : '';
+      empty.hidden = shown > 0;
+      const q = new URLSearchParams();
+      for (const f of fields) if (v[f]) q.set(f, v[f]);
+      const url = q.toString() ? `?${q}` : location.pathname;
+      history.replaceState(history.state, '', url);
+    }
+
+    form.addEventListener('change', apply);
+    form.addEventListener('reset', () => setTimeout(apply));
+    document.querySelector('[data-clear]')?.addEventListener('click', () => form.reset());
+    apply();
+  }
+  document.addEventListener('astro:page-load', setup);
+</script>
+
+<style>
+  .entrance {
+    padding-block: clamp(3.5rem, 2rem + 8vw, 9rem) clamp(3rem, 2rem + 5vw, 6rem);
+    display: grid;
+    gap: var(--space-s);
+  }
+  .entrance__name {
+    font-size: var(--step-5);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 0.95;
+  }
+  .entrance__statement {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    line-height: 1.3;
+    color: var(--ink-soft);
+    max-width: 34ch;
+    font-weight: 400;
+  }
+  .entrance__count { margin-top: var(--space-s); }
+
+  .section-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-m);
+    margin-bottom: var(--space-xl);
+  }
+  .section-head__title {
+    font-size: var(--step--2);
+    font-family: var(--font-body);
+    font-weight: 560;
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .featured { margin-bottom: var(--space-3xl); }
+  .featured__row {
+    display: grid;
+    gap: var(--space-2xl) var(--space-xl);
+    align-items: start;
+  }
+  @media (min-width: 52rem) {
+    .featured__row--2 { grid-template-columns: 1fr 1fr; }
+    .featured__row--3 { grid-template-columns: 1.35fr 1fr; }
+    .featured__row--3 > li:first-child { grid-row: span 2; }
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-s) var(--space-l);
+    margin-bottom: var(--space-xl);
+  }
+  .filters[hidden] { display: none; }
+  .filters__field { display: grid; gap: var(--space-3xs); }
+  .filters select {
+    appearance: none;
+    min-width: 11rem;
+    min-height: 44px;
+    padding: 0.45rem 2rem 0.45rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+    background: transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='%23807a70'/%3E%3C/svg%3E")
+      no-repeat right 0.25rem center;
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+  .filters select option { background: var(--wall); color: var(--ink); }
+  .filters__reset, .linklike {
+    border: 0;
+    background: none;
+    padding: 0.6rem 0;
+    min-height: 44px;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--hairline-strong);
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+  .linklike { min-height: 0; padding: 0; font-size: inherit; }
+  .filters__reset:hover, .linklike:hover { color: var(--ink); text-decoration-color: var(--accent-ink); }
+  .filters__count { margin-left: auto; align-self: center; }
+
+  .wall {
+    display: grid;
+    gap: var(--space-2xl) var(--space-xl);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .wall { grid-template-columns: repeat(3, 1fr); }
+    /* wide exhibits take two bays on the wall */
+    .wall > li:has(:global(.card--span)) { grid-column: span 2; }
+  }
+  .wall > li[hidden] { display: none; }
+  .wall__empty { color: var(--ink-soft); }
+</style>
