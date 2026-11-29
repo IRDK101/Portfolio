@@ -55,5 +55,5 @@ Images:
 ## 5. Validate, summarize, and ask before publishing
 
 - Run `npm run build` in PORTFOLIO_PATH. If it fails, fix the frontmatter and rebuild until it passes.
-- Show the user: the slug, the frontmatter, a short excerpt of the wall text, which images were made, and the URL it will have (`https://irdk101.github.io/portfolio/exhibits/<slug>/`, or read `site` and `base` from `astro.config.mjs`).
+- Show the user: the slug, the frontmatter, a short excerpt of the wall text, which images were made, and the URL it will have (`https://irdk101.github.io/Portfolio/exhibits/<slug>/`, or read `site` and `base` from `astro.config.mjs`).
 - **Ask before committing and pushing.** On yes: `git add src/content/exhibits/<slug> && git commit -m "Add exhibit: <title>" && git push`. Pushing to `main` deploys automatically.

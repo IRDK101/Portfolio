@@ -2,7 +2,7 @@
 
 A museum-style portfolio. Every project gets a room of its own, the lobby hangs the whole collection, and you can walk from room to room.
 
-**Live:** https://irdk101.github.io/portfolio/
+**Live:** https://irdk101.github.io/Portfolio/
 
 Built with Astro (static, no tracking), plain CSS, and Content Collections. Each exhibit is a folder.
 
@@ -12,7 +12,7 @@ Built with Astro (static, no tracking), plain CSS, and Content Collections. Each
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321/portfolio/ (drafts are visible here)
+npm run dev        # http://localhost:4321/Portfolio/ (drafts are visible here)
 npm run build      # type-check + build into dist/ (fails on invalid frontmatter)
 npm run preview    # serve the built site
 ```
@@ -116,7 +116,7 @@ claude-commands/             the slash commands (installed into ~/.claude/comman
 
 Calls I made where the brief left room. Change any of them freely.
 
-- **URL is `irdk101.github.io/portfolio/`.** The repo is `Portfolio-` → `portfolio`, so the site uses base path `/portfolio`. All internal links go through `href()` in `src/lib/paths.ts`, so changing the base is a one-line edit.
+- **URL is `irdk101.github.io/Portfolio/`.** The repo is `Portfolio`, and Pages paths are case-sensitive, so the site uses base path `/Portfolio`. All internal links go through `href()` in `src/lib/paths.ts`, so changing the base is a one-line edit.
 - **Fonts:** *Newsreader* for display (a refined text serif, served as three static cuts, ~70 KB) and *Instrument Sans* for body and placard labels. Both are self-hosted through Fontsource and bundled at build time. The variable Newsreader file (~280 KB) cost about 10 Lighthouse performance points, so I switched to the static cuts.
 - **Placard labels** are uppercase with wide tracking rather than true small caps, because neither font ships real small caps and faked ones look smudgy.
 - **`heroAlt` is a required field** in the schema (the brief's `hero: image` has nowhere to put alt text). A missing alt fails the build with a message saying what to add. Gallery plates use `alt`, which falls back to the caption.
